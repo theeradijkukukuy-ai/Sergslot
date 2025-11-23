@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Serga</title>
+<style>
+body { margin:0; padding:0; font-family:sans-serif; background: linear-gradient(120deg,#1f1c2c,#928dab); color:#fff; display:flex; justify-content:center; align-items:center; height:100vh; }
+.container { width:450px; padding:20px; background: rgba(0,0,0,0.7); border-radius:20px; text-align:center; box-shadow:0 0 20px rgba(0,0,0,0.5);}
+input { padding:5px; border-radius:5px; border:none; text-align:center; margin:3px 0; width:120px; }
+button { padding:10px 20px; border:none; border-radius:12px; cursor:pointer; margin:5px; font-weight:bold; box-shadow:0 5px 10px rgba(0,0,0,0.3); transition:0.2s; }
+button:hover { transform:scale(1.05); }
+#spinBtn { background: linear-gradient(45deg,#facc15,#f59e0b); color:#000; font-size:16px; }
+#maxBtn { background: linear-gradient(45deg,#10b981,#047857); }
+#autoBtn { background: linear-gradient(45deg,#3b82f6,#1e3a8a); }
+.slot { display:grid; grid-template-columns: repeat(5, 60px); grid-template-rows: repeat(3,60px); gap:8px; justify-content:center; margin:20px 0; }
+.reel { background: rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; font-size:30px; border-radius:10px; box-shadow: inset 0 0 5px #000; transition: transform 0.2s, box-shadow 0.2s; }
+.reel.win { box-shadow: 0 0 20px gold; transform: scale(1.2); }
+.card { background: rgba(255,255,255,0.1); padding:10px; border-radius:12px; margin:5px 0; }
+.message { min-height:24px; margin-top:10px; font-weight:bold; color:#facc15; }
+.profile { margin-top:10px; font-size:14px; color:#ccc; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🎰 Serga Slot</h1>
+
+<div id="auth">
+<input type="text" id="username" placeholder="ชื่อผู้ใช้"><br>
+<input type="password" id="password" placeholder="รหัสผ่าน"><br>
+<button onclick="register()">สมัคร</button>
+<button onclick="login()">เข้าสู่ระบบ</button>
+<div id="authError" style="color:#f66; margin-top:5px;"></div>
+</div>
+
+<div class="profile" id="profile"></div>
+
+<div class="slot" id="slot">
+  <!-- 5x3 grid -->
+  <div class="reel">?</div><div class="reel">?</div><div class="reel">?</div><div class="reel">?</div><div class="reel">?</div>
+  <div class="reel">?</div><div class="reel">?</div><div class="reel">?</div><div class="reel">?</div><div class="reel">?</div>
+  <div class="reel">?</div><div class="reel">?</div><div class="reel">?</div><div class="reel">?</div><div class="reel">?</div>
+</div>
+
+<div>
+เดิมพัน: <input type="number" id="bet" value="10" min="1">
+</div>
+<button id="spinBtn" onclick="spin()">หมุน 🎰</button>
+<button id="maxBtn" onclick="maxBet()">Max Bet</button>
+<button id="autoBtn" onclick="autoSpin()">Auto Spin</button>
+
+<div class="message" id="message"></div>
+
+</div>
+
+<script>
+const SYMBOLS = ["🍔","🍕","🍩","🍦","🥑","🥝"];
+let currentUser = null;
+let autoInterval = null;
+
+function saveUsers(u){ localStorage.setItem("slotUsers", JSON.stringify(u)); }
+function loadUsers(){ return JSON.parse(localStorage.getItem("slotUsers")||"{}"); }
+
+function updateProfile(){
+  const prof = document.getElementById("profile");
+  if(currentUser) prof.textContent = `ผู้ใช้: ${currentUser.username} | เหรียญ: ${currentUser.coins}`;
+  else prof.textContent = "";
+}
+
+function register(){
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
+  const authError = document.getElementById("authError"); authError.textContent="";
+  if(!username || !password){ authError.textContent="กรุณากรอกข้อมูลให้ครบ"; return; }
+  let users = loadUsers();
+  if(users[username]){ authError.textContent="ชื่อผู้ใช้นี้มีอยู่แล้ว"; return; }
+  users[username]={ username,password,coins:1000,history:[] };
+  saveUsers(users);
+  currentUser=users[username];
+  updateProfile();
+  document.getElementById("auth").style.display="none";
+}
+
+function login(){
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
+  const authError = document.getElementById("authError"); authError.textContent="";
+  let users = loadUsers();
+  if(!users[username] || users[username].password!==password){ authError.textContent="ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"; return; }
+  currentUser = users[username];
+  updateProfile();
+  document.getElementById("auth").style.display="none";
+}
+
+function spin(){
+  if(!currentUser){ alert("กรุณาเข้าสู่ระบบ"); return; }
+  const bet = parseInt(document.getElementById("bet").value)||10;
+  if(currentUser.coins<bet){ alert("เหรียญไม่เพียงพอ"); return; }
+  currentUser.coins-=bet;
+
+  const reels = document.querySelectorAll(".reel");
+  let final = [];
+  reels.forEach((r,i)=>{
+    r.classList.remove("win");
+    r.textContent = "?";
+    const symbol = SYMBOLS[Math.floor(Math.random()*SYMBOLS.length)];
+    final.push(symbol);
+    setTimeout(()=>{
+      r.textContent=symbol;
+      r.style.transform="scale(1.2)";
+      setTimeout(()=>r.style.transform="scale(1)",200);
+    }, i*150);
+  });
+
+  setTimeout(()=>{
+    // check win: simple: if any row of 3 same symbols horizontally
+    let win=0;
+    for(let row=0; row<3; row++){
+      for(let col=0; col<3; col++){
+        let idx=row*5+col;
+        if(final[idx]===final[idx+1] && final[idx]===final[idx+2]){
+          win += 20;
+          for(let k=0;k<3;k++) reels[idx+k].classList.add("win");
+        }
+      }
+    }
+    if(win>0){
+      currentUser.coins+=win;
+      document.getElementById("message").textContent=`ชนะ +${win} เหรียญ! 🎉`;
+    } else document.getElementById("message").textContent=`เสีย ${bet} เหรียญ — โง่:)`;
+
+    currentUser.history.unshift({ at:new Date().toLocaleString(), bet, result:win, final });
+    if(currentUser.history.length>50) currentUser.history.pop();
+    let users=loadUsers(); users[currentUser.username]=currentUser; saveUsers(users);
+    updateProfile();
+  }, reels.length*150+200);
+}
+
+function maxBet(){ document.getElementById("bet").value=Math.min(currentUser.coins,100); }
+function autoSpin(){
+  if(autoInterval){ clearInterval(autoInterval); autoInterval=null; document.getElementById("autoBtn").textContent="Auto Spin"; return; }
+  document.getElementById("autoBtn").textContent="หยุด Auto";
+  autoInterval=setInterval(()=>{ if(currentUser.coins<=0){ clearInterval(autoInterval); autoInterval=null; document.getElementById("autoBtn").textContent="Auto Spin"; return;} spin(); }, 1500);
+}
+</script>
+</body>
+</html>
